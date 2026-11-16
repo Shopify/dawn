@@ -1,0 +1,266 @@
+{%- comment -%} DOUCE: contact page. Centered header, info cards on the left, contact form on the right. {%- endcomment -%}
+<section
+  class="dc-section color-{{ section.settings.color_scheme }}{% if section.settings.accent_italic %} dc-accent-italic{% endif %}"
+  style="--dc-pt: {{ section.settings.padding_top }}px; --dc-pb: {{ section.settings.padding_bottom }}px;"
+>
+  <div class="dc-container">
+    <div class="dc-contact__head">
+      {%- if section.settings.eyebrow != blank -%}
+        <p class="dc-contact__pill">{{ section.settings.eyebrow | escape }}</p>
+      {%- endif -%}
+      {%- if section.settings.heading != blank -%}
+        <h1 class="dc-heading dc-heading--l">{{ section.settings.heading }}</h1>
+      {%- endif -%}
+      {%- if section.settings.text != blank -%}
+        <div class="dc-contact__intro">{{ section.settings.text }}</div>
+      {%- endif -%}
+    </div>
+
+    <div class="dc-contact">
+      <div class="dc-contact__info">
+        {%- if section.settings.email != blank -%}
+          <div class="dc-contact__card">
+            <span class="dc-contact__bar" aria-hidden="true"></span>
+            <div class="dc-contact__card-text">
+              <h2 class="dc-contact__card-title">{{ section.settings.email_title | default: 'Email us' | escape }}</h2>
+              {%- if section.settings.email_text != blank -%}
+                <p>{{ section.settings.email_text | escape }}</p>
+              {%- endif -%}
+              <a class="dc-contact__link" href="mailto:{{ section.settings.email | escape }}">{{ section.settings.email | escape }}</a>
+            </div>
+          </div>
+        {%- endif -%}
+        {%- for block in section.blocks -%}
+          <div class="dc-contact__card" {{ block.shopify_attributes }}>
+            <span class="dc-contact__bar" aria-hidden="true"></span>
+            <div class="dc-contact__card-text">
+              {%- if block.settings.title != blank -%}
+                <h2 class="dc-contact__card-title">{{ block.settings.title | escape }}</h2>
+              {%- endif -%}
+              {%- if block.settings.text != blank -%}
+                <p>{{ block.settings.text | escape }}</p>
+              {%- endif -%}
+              {%- if block.settings.link_label != blank and block.settings.link != blank -%}
+                <a class="dc-contact__link" href="{{ block.settings.link }}">{{ block.settings.link_label | escape }}</a>
+              {%- endif -%}
+            </div>
+          </div>
+        {%- endfor -%}
+        {%- if section.settings.note != blank -%}
+          <p class="dc-contact__note">{{ section.settings.note | escape }}</p>
+        {%- endif -%}
+      </div>
+
+      <div class="dc-contact__formcard">
+        {%- form 'contact', id: 'ContactForm', class: 'dc-contact__form' -%}
+          {%- if form.posted_successfully? -%}
+            <div class="dc-contact__alert dc-contact__alert--success" role="status" tabindex="-1" autofocus>
+              <strong>{{ section.settings.success_title | default: 'Thank you!' | escape }}</strong>
+              <span>{{ section.settings.success_text | default: 'Your message has been sent. We will get back to you by email.' | escape }}</span>
+            </div>
+          {%- endif -%}
+          {%- if form.errors -%}
+            <div class="dc-contact__alert dc-contact__alert--error" role="alert" tabindex="-1" autofocus>
+              <strong>Please check the form:</strong>
+              {{ form.errors | default_errors }}
+            </div>
+          {%- endif -%}
+
+          <div class="dc-contact__row">
+            <div class="dc-contact__field">
+              <label for="ContactForm-name">Name</label>
+              <input
+                type="text"
+                id="ContactForm-name"
+                name="contact[name]"
+                autocomplete="name"
+                placeholder="Your name"
+                value="{% if form.name %}{{ form.name }}{% elsif customer %}{{ customer.name }}{% endif %}"
+              >
+            </div>
+            <div class="dc-contact__field">
+              <label for="ContactForm-email">Email <span aria-hidden="true">*</span></label>
+              <input
+                type="email"
+                id="ContactForm-email"
+                name="contact[email]"
+                autocomplete="email"
+                autocapitalize="off"
+                spellcheck="false"
+                required
+                aria-required="true"
+                placeholder="you@example.com"
+                value="{% if form.email %}{{ form.email }}{% elsif customer %}{{ customer.email }}{% endif %}"
+                {% if form.errors contains 'email' %}aria-invalid="true"{% endif %}
+              >
+            </div>
+          </div>
+
+          <div class="dc-contact__field">
+            <label for="ContactForm-order">Order number <span class="dc-contact__optional">(optional)</span></label>
+            <input
+              type="text"
+              id="ContactForm-order"
+              name="contact[Order number]"
+              placeholder="#1001"
+              value="{{ form.values['Order number'] }}"
+            >
+          </div>
+
+          <div class="dc-contact__field">
+            <label for="ContactForm-body">How can we help? <span aria-hidden="true">*</span></label>
+            <textarea
+              id="ContactForm-body"
+              name="contact[body]"
+              rows="6"
+              required
+              aria-required="true"
+              placeholder="Tell us a bit more..."
+            >{{ form.body }}</textarea>
+          </div>
+
+          <button type="submit" class="dc-btn dc-btn--primary dc-btn--full">
+            {{ section.settings.button_label | default: 'Send message' | escape }}
+          </button>
+          <p class="dc-contact__fineprint">We only use your email to reply to your message.</p>
+        {%- endform -%}
+      </div>
+    </div>
+  </div>
+</section>
+
+{% stylesheet %}
+.dc-contact__head { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px; max-width: 720px; margin: 0 auto 48px; }
+.dc-contact__head .dc-heading { margin: 0; line-height: 1.05; }
+.dc-contact__pill {
+  margin: 0;
+  padding: 6px 16px;
+  border: 1px solid rgba(var(--color-foreground), 0.35);
+  border-radius: 999px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.dc-contact__intro { font-size: 18px; line-height: 1.7; color: rgba(var(--color-foreground), 0.75); }
+.dc-contact__intro p { margin: 0; }
+.dc-contact {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 48px;
+  align-items: start;
+}
+.dc-contact__info { display: flex; flex-direction: column; gap: 14px; }
+.dc-contact__card {
+  display: flex;
+  align-items: stretch;
+  gap: 18px;
+  padding: 20px 20px 20px 0;
+  background: rgba(var(--color-foreground), 0.04);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.dc-contact__bar { flex: 0 0 5px; width: 5px; background: rgb(var(--color-accent)); border-radius: 0 4px 4px 0; }
+.dc-contact__card-text { flex: 1 1 auto; min-width: 0; }
+.dc-contact__card-title { margin: 0 0 6px; font-size: 20px; line-height: 1.2; }
+.dc-contact__card p { margin: 0 0 8px; font-size: 16px; line-height: 1.6; color: rgba(var(--color-foreground), 0.75); }
+.dc-contact__link { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.dc-contact__note { margin: 6px 4px 0; font-size: 14px; color: rgba(var(--color-foreground), 0.6); }
+.dc-contact__formcard {
+  padding: 32px;
+  background: rgb(var(--color-background));
+  border: 1px solid rgba(var(--color-foreground), 0.12);
+  border-radius: var(--dc-radius-xl);
+  box-shadow: 0 18px 40px -24px rgba(var(--color-foreground), 0.25);
+}
+.dc-contact__form { display: flex; flex-direction: column; gap: 18px; }
+.dc-contact__row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.dc-contact__field { display: flex; flex-direction: column; gap: 8px; }
+.dc-contact__field label { font-size: 14px; font-weight: 600; }
+.dc-contact__optional { font-weight: 400; color: rgba(var(--color-foreground), 0.55); }
+.dc-contact__field input,
+.dc-contact__field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  font: inherit;
+  font-size: 16px;
+  color: rgb(var(--color-foreground));
+  background: rgba(var(--color-foreground), 0.03);
+  border: 1px solid rgba(var(--color-foreground), 0.2);
+  border-radius: var(--dc-radius-m);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.dc-contact__field textarea { resize: vertical; min-height: 140px; }
+.dc-contact__field input::placeholder,
+.dc-contact__field textarea::placeholder { color: rgba(var(--color-foreground), 0.45); }
+.dc-contact__field input:focus,
+.dc-contact__field textarea:focus {
+  outline: none;
+  background: rgb(var(--color-background));
+  border-color: rgb(var(--color-accent));
+  box-shadow: 0 0 0 3px rgba(var(--color-accent), 0.25);
+}
+.dc-contact__field input[aria-invalid='true'] { border-color: #c0392b; }
+.dc-contact__fineprint { margin: 0; text-align: center; font-size: 13px; color: rgba(var(--color-foreground), 0.55); }
+.dc-contact__alert { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: var(--dc-radius-m); font-size: 15px; line-height: 1.5; }
+.dc-contact__alert--success { background: rgba(var(--color-accent), 0.18); }
+.dc-contact__alert--error { background: rgba(192, 57, 43, 0.1); color: #8e2a20; }
+.dc-contact__alert ul { margin: 0; padding-left: 18px; }
+@media (max-width: 989px) {
+  .dc-contact { grid-template-columns: 1fr; gap: 28px; }
+  .dc-contact__head { margin-bottom: 28px; }
+  .dc-contact__formcard { padding: 24px 20px; }
+}
+@media (max-width: 549px) {
+  .dc-contact__row { grid-template-columns: 1fr; }
+}
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "DOUCE contact",
+  "tag": "div",
+  "class": "section-douce-contact",
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Label (pill)", "info": "Optional." },
+    { "type": "inline_richtext", "id": "heading", "label": "Heading", "default": "We're here <em>to help.</em>" },
+    { "type": "richtext", "id": "text", "label": "Intro", "default": "<p>Questions about your order, the filter or installation? Send us a message and we'll get back to you.</p>" },
+    { "type": "header", "content": "Email card" },
+    { "type": "text", "id": "email_title", "label": "Title", "default": "Email us" },
+    { "type": "text", "id": "email_text", "label": "Text", "default": "We read every message." },
+    { "type": "text", "id": "email", "label": "Support email", "default": "support@douceskin.com" },
+    { "type": "text", "id": "note", "label": "Note under the cards", "info": "Optional. For example your reply time, only if it is accurate." },
+    { "type": "header", "content": "Form" },
+    { "type": "text", "id": "button_label", "label": "Button label", "default": "Send message" },
+    { "type": "text", "id": "success_title", "label": "Success title", "default": "Thank you!" },
+    { "type": "text", "id": "success_text", "label": "Success message", "default": "Your message has been sent. We will get back to you by email." },
+    { "type": "header", "content": "Layout" },
+    { "type": "color_scheme", "id": "color_scheme", "label": "Color scheme", "default": "scheme-1" },
+    { "type": "checkbox", "id": "accent_italic", "label": "Accent colour on italic words", "default": true },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 72 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 72 }
+  ],
+  "blocks": [
+    {
+      "type": "card",
+      "name": "Info card",
+      "limit": 4,
+      "settings": [
+        { "type": "text", "id": "title", "label": "Title", "default": "Track your order" },
+        { "type": "text", "id": "text", "label": "Text", "default": "Already ordered? Follow your package." },
+        { "type": "text", "id": "link_label", "label": "Link label", "default": "Track your order" },
+        { "type": "url", "id": "link", "label": "Link" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "DOUCE contact",
+      "blocks": [
+        { "type": "card" },
+        { "type": "card" }
+      ]
+    }
+  ]
+}
+{% endschema %}
