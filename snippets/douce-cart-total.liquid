@@ -1,0 +1,44 @@
+{% doc %}
+  DOUCE cart total: bold final total, struck-through total before all savings, and a "$X OFF" chip.
+  Savings add up compare-at prices, the price_separated metafield and any discount applied in the cart.
+
+  @param {object} cart - the cart.
+{% enddoc %}
+{%- liquid
+  assign dc_was_total = 0
+  for item in cart.items
+    assign dc_was = item.original_price
+    if item.variant.compare_at_price > dc_was
+      assign dc_was = item.variant.compare_at_price
+    endif
+    assign dc_sep_mf = item.product.metafields.douce.price_separated
+    if dc_sep_mf == blank
+      assign dc_sep_mf = item.product.metafields.custom.price_separated
+    endif
+    assign dc_sep_cents = 0
+    if dc_sep_mf.value != blank
+      if dc_sep_mf.type == 'money'
+        assign dc_sep_cents = dc_sep_mf.value | append: '' | plus: 0
+      else
+        assign dc_sep_num = dc_sep_mf.value | append: '' | strip | plus: 0
+        if dc_sep_num > 0
+          assign dc_sep_cents = dc_sep_num | times: 100 | round
+        endif
+      endif
+    endif
+    if dc_sep_cents > dc_was
+      assign dc_was = dc_sep_cents
+    endif
+    assign dc_line_was = dc_was | times: item.quantity
+    assign dc_was_total = dc_was_total | plus: dc_line_was
+  endfor
+  assign dc_saved = dc_was_total | minus: cart.total_price
+-%}
+<p class="totals__total-value dc-cart-total">
+  <strong class="dc-cart-total__now">{{ cart.total_price | money_with_currency }}</strong>
+  {%- if dc_saved > 0 -%}
+    <span class="visually-hidden">{{ 'products.product.price.regular_price' | t }}</span>
+    <s class="dc-cart-total__was">{{ dc_was_total | money }}</s>
+    <span class="dc-cart-total__chip">{{ dc_saved | money_without_trailing_zeros }} OFF</span>
+  {%- endif -%}
+</p>

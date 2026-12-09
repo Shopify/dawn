@@ -1,0 +1,180 @@
+{%- comment -%} DOUCE: full-width image carousel (scroll-snap, arrows, dots). Slides without an image are skipped; renders nothing if there are no images. {%- endcomment -%}
+{%- liquid
+  assign slide_count = 0
+  for block in section.blocks
+    if block.settings.image != blank
+      assign slide_count = slide_count | plus: 1
+    endif
+  endfor
+-%}
+{%- if slide_count > 0 or request.design_mode -%}
+<section
+  id="{{ section.settings.anchor | default: section.id | handleize }}"
+  class="dc-car"
+  style="--dc-pt: {{ section.settings.padding_top }}px; --dc-pb: {{ section.settings.padding_bottom }}px; --dc-car-bg: {{ section.settings.background_color }}; --dc-car-ratio: {{ section.settings.image_ratio }}; --dc-car-h: {{ section.settings.max_height }}vh;"
+  data-dc-carousel
+>
+  {%- if section.settings.heading != blank -%}
+    <div class="dc-container">
+      <h2 class="dc-heading dc-car__heading">{{ section.settings.heading }}</h2>
+    </div>
+  {%- endif -%}
+
+  <div class="dc-car__wrap">
+    <div class="dc-car__track" data-dc-car-track tabindex="0" role="region" aria-roledescription="carousel" aria-label="{{ section.settings.heading | default: 'Images' | strip_html | escape }}">
+      {%- for block in section.blocks -%}
+        {%- if block.settings.image != blank -%}
+          <div class="dc-car__slide" {{ block.shopify_attributes }}>
+            {{
+              block.settings.image
+              | image_url: width: 2400
+              | image_tag:
+                widths: '800, 1200, 1600, 2000, 2400',
+                sizes: '100vw',
+                alt: block.settings.image.alt | default: block.settings.alt,
+                loading: 'lazy',
+                class: 'dc-car__img'
+            }}
+          </div>
+        {%- endif -%}
+      {%- endfor -%}
+    </div>
+
+    {%- if slide_count > 1 -%}
+      <button type="button" class="dc-car__arrow dc-car__arrow--prev" data-dc-car-prev aria-label="Previous image">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button type="button" class="dc-car__arrow dc-car__arrow--next" data-dc-car-next aria-label="Next image">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <div class="dc-car__dots" data-dc-car-dots>
+        {%- for i in (1..slide_count) -%}
+          <button type="button" class="dc-car__dot{% if forloop.first %} is-active{% endif %}" data-dc-car-dot="{{ forloop.index0 }}" aria-label="Image {{ i }}"></button>
+        {%- endfor -%}
+      </div>
+    {%- endif -%}
+  </div>
+</section>
+
+<script>
+  (function () {
+    var root = document.currentScript.previousElementSibling;
+    if (!root || !root.hasAttribute('data-dc-carousel')) return;
+    var track = root.querySelector('[data-dc-car-track]');
+    var dots = root.querySelectorAll('[data-dc-car-dot]');
+    function go(i) {
+      var slides = track.children;
+      if (!slides.length) return;
+      i = Math.max(0, Math.min(slides.length - 1, i));
+      track.scrollTo({ left: slides[i].offsetLeft, behavior: 'smooth' });
+    }
+    function current() { return Math.round(track.scrollLeft / track.clientWidth); }
+    var prev = root.querySelector('[data-dc-car-prev]');
+    var next = root.querySelector('[data-dc-car-next]');
+    if (prev) prev.addEventListener('click', function () { go(current() - 1); });
+    if (next) next.addEventListener('click', function () { go(current() + 1); });
+    dots.forEach(function (d) {
+      d.addEventListener('click', function () { go(parseInt(d.getAttribute('data-dc-car-dot'), 10)); });
+    });
+    track.addEventListener('scroll', function () {
+      var c = current();
+      dots.forEach(function (d, idx) { d.classList.toggle('is-active', idx === c); });
+    }, { passive: true });
+  })();
+</script>
+{%- endif -%}
+
+{% stylesheet %}
+  .dc-car {
+    background: var(--dc-car-bg, #e9e5ed);
+    padding-top: var(--dc-pt, 0px);
+    padding-bottom: var(--dc-pb, 0px);
+  }
+  .dc-car .dc-car__heading { text-align: center; margin-bottom: 24px; font-weight: 500; letter-spacing: -0.04em; line-height: 1.1; }
+  .dc-car__wrap { position: relative; }
+  .dc-car__track {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .dc-car__track::-webkit-scrollbar { display: none; }
+  .dc-car__slide {
+    flex: 0 0 100%;
+    scroll-snap-align: start;
+    display: flex;
+    justify-content: center;
+    background: var(--dc-car-bg, #e9e5ed);
+  }
+  .dc-car__img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: var(--dc-car-h, 80vh);
+    aspect-ratio: var(--dc-car-ratio, 1.9);
+    object-fit: cover;
+    object-position: center;
+  }
+  .dc-car__arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px; height: 44px;
+    border: 0; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.9);
+    color: #1c1c1c;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  }
+  .dc-car__arrow--prev { left: 20px; }
+  .dc-car__arrow--next { right: 20px; }
+  .dc-car__dots {
+    position: absolute;
+    left: 0; right: 0; bottom: 18px;
+    display: flex; justify-content: center; gap: 8px;
+  }
+  .dc-car__dot {
+    width: 8px; height: 8px; padding: 0;
+    border: 0; border-radius: 50%;
+    background: rgba(28, 28, 28, 0.25);
+    cursor: pointer;
+  }
+  .dc-car__dot.is-active { background: #1c1c1c; }
+  @media (max-width: 749px) {
+    .dc-car__img { aspect-ratio: 4 / 5; max-height: none; }
+    .dc-car__arrow { width: 38px; height: 38px; }
+    .dc-car__arrow--prev { left: 10px; }
+    .dc-car__arrow--next { right: 10px; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "DOUCE image carousel",
+  "tag": "div",
+  "class": "section-douce-image-carousel",
+  "max_blocks": 8,
+  "settings": [
+    { "type": "text", "id": "anchor", "label": "Anchor ID", "default": "gallery" },
+    { "type": "inline_richtext", "id": "heading", "label": "Heading", "info": "Optional. Leave empty for images only." },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#e9e5ed", "info": "Match the colour of your photo background so the edges blend." },
+    { "type": "range", "id": "image_ratio", "label": "Desktop image ratio (width ÷ height)", "min": 1, "max": 3, "step": 0.1, "default": 1.9 },
+    { "type": "range", "id": "max_height", "label": "Max height (% of screen)", "min": 40, "max": 100, "step": 5, "unit": "%", "default": 80 },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 0 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 0 }
+  ],
+  "blocks": [
+    {
+      "type": "slide",
+      "name": "Image",
+      "settings": [
+        { "type": "image_picker", "id": "image", "label": "Image" },
+        { "type": "text", "id": "alt", "label": "Alt text", "info": "Describe the photo for screen readers." }
+      ]
+    }
+  ],
+  "presets": [{ "name": "DOUCE image carousel" }]
+}
+{% endschema %}

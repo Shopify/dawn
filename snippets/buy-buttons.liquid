@@ -93,6 +93,22 @@
             </span>
             {%- render 'loading-spinner' -%}
           </button>
+          {%- comment -%} DOUCE: "Buy now" next to Add to cart — adds the item (with its selling plan) and goes straight to checkout. {%- endcomment -%}
+          <button
+            type="button"
+            class="product-form__buy-now button"
+            data-douce-buy-now
+            {% if product.selected_or_first_available_variant.available == false
+              or quantity_rule_soldout
+              or product.selected_or_first_available_variant == null
+            %}
+              disabled
+            {% endif %}
+          >
+            <span class="dc-bn__label">Buy now</span>
+            <span class="dc-bn__price" data-bn-price>{{ product.selected_or_first_available_variant.price | money }}</span>
+            <s class="dc-bn__compare" data-bn-compare{% unless product.selected_or_first_available_variant.compare_at_price > product.selected_or_first_available_variant.price %} hidden{% endunless %}>{% if product.selected_or_first_available_variant.compare_at_price > product.selected_or_first_available_variant.price %}{{ product.selected_or_first_available_variant.compare_at_price | money }}{% endif %}</s>
+          </button>
           {%- if show_dynamic_checkout -%}
             {{ form | payment_button }}
           {%- endif -%}
@@ -149,3 +165,69 @@
     <script src="{{ 'pickup-availability.js' | asset_url }}" defer="defer"></script>
   {%- endif -%}
 </div>
+
+<script>
+  (function () {
+    if (window.__douceBuyNow) return;
+    window.__douceBuyNow = true;
+    document.addEventListener('click', function (event) {
+      var btn = event.target.closest && event.target.closest('[data-douce-buy-now]');
+      if (!btn || btn.disabled) return;
+      var form = btn.closest('form');
+      if (!form) return;
+      event.preventDefault();
+      btn.disabled = true;
+      btn.setAttribute('data-bn-busy', '');
+      var data = new FormData(form);
+      data.delete('add');
+      fetch((window.routes && window.routes.cart_add_url ? window.routes.cart_add_url : '/cart/add') + '.js', {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: data
+      })
+        .then(function (response) {
+          if (!response.ok) throw new Error('add failed');
+          return response.json();
+        })
+        .then(function () {
+          window.location.href = '/checkout';
+        })
+        .catch(function () {
+          btn.disabled = false;
+          btn.removeAttribute('data-bn-busy');
+          form.requestSubmit ? form.requestSubmit() : form.submit();
+        });
+    });
+    /* Coming back with the browser's Back button restores the page as it was left (button disabled): re-enable it. */
+    window.addEventListener('pageshow', function () {
+      document.querySelectorAll('[data-douce-buy-now][data-bn-busy]').forEach(function (b) {
+        b.disabled = false;
+        b.removeAttribute('data-bn-busy');
+      });
+    });
+  })();
+
+  /* Keep the price shown on "Buy now" in step with the sticky bar, which already follows variant, kit and purchase-option changes. */
+  (function () {
+    if (window.__douceBuyNowPrice) return;
+    window.__douceBuyNowPrice = true;
+    function sync() {
+      var sp = document.querySelector('[data-sticky-price]');
+      var sc = document.querySelector('[data-sticky-compare]');
+      if (!sp) return;
+      document.querySelectorAll('[data-bn-price]').forEach(function (el) { el.textContent = sp.textContent; });
+      document.querySelectorAll('[data-bn-compare]').forEach(function (el) {
+        var t = sc && !sc.hidden ? sc.textContent.trim() : '';
+        el.textContent = t;
+        el.hidden = !t;
+      });
+    }
+    function start() {
+      var box = document.querySelector('.dc-sticky-atc__price');
+      if (!box) return;
+      sync();
+      new MutationObserver(sync).observe(box, { childList: true, characterData: true, subtree: true, attributes: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  })();
+</script>

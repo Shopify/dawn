@@ -1,0 +1,59 @@
+{% doc %}
+  DOUCE price head under the product title: big price, struck-through "was" price and a small "$X OFF" chip
+  (like secondshower.us). It follows the sticky bar's price, which already tracks variant, kit and purchase-option changes.
+{% enddoc %}
+{%- assign dc_v = product.selected_or_first_available_variant -%}
+{%- assign dc_has_compare = false -%}
+{%- if dc_v.compare_at_price > dc_v.price -%}{%- assign dc_has_compare = true -%}{%- endif -%}
+<div class="dc-price-head" data-dc-price-head>
+  <span class="dc-price-head__now" data-ph-now>{{ dc_v.price | money }}</span>
+  <s class="dc-price-head__was" data-ph-was{% unless dc_has_compare %} hidden{% endunless %}><span class="visually-hidden">Was </span><span data-ph-was-val>{% if dc_has_compare %}{{ dc_v.compare_at_price | money }}{% endif %}</span></s>
+  <span class="dc-price-head__chip" data-ph-chip{% unless dc_has_compare %} hidden{% endunless %}>{% if dc_has_compare %}{{ dc_v.compare_at_price | minus: dc_v.price | money_without_trailing_zeros }} OFF{% endif %}</span>
+</div>
+
+<style>
+  .dc-price-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px; margin: 0.4rem 0 1.2rem; }
+  .dc-price-head__now { font-size: 36px; font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; color: inherit; }
+  .dc-price-head__was { font-size: 17px; font-weight: 400; color: #4a4f4b; text-decoration: line-through; }
+  .dc-price-head__chip { align-self: center; font-size: 14px; font-weight: 600; line-height: 1.2; padding: 6px 12px; border-radius: 999px; background: var(--douce-lime, #d4f01e); color: var(--douce-pine, #10291b); }
+  .dc-price-head [hidden] { display: none; }
+  @media (max-width: 749px) { .dc-price-head__now { font-size: 32px; } }
+</style>
+
+<script>
+  (function () {
+    if (window.__dcPriceHead) return;
+    window.__dcPriceHead = true;
+    function num(t) { return parseFloat(String(t).replace(/[^0-9.]/g, '')) || 0; }
+    function sync() {
+      var sp = document.querySelector('[data-sticky-price]');
+      var sc = document.querySelector('[data-sticky-compare]');
+      if (!sp) return;
+      var now = sp.textContent.trim();
+      var was = sc && !sc.hidden ? sc.textContent.trim() : '';
+      document.querySelectorAll('[data-dc-price-head]').forEach(function (box) {
+        box.querySelector('[data-ph-now]').textContent = now;
+        var wasEl = box.querySelector('[data-ph-was]');
+        var chip = box.querySelector('[data-ph-chip]');
+        var diff = was ? num(was) - num(now) : 0;
+        if (was && diff > 0) {
+          var sym = (now.match(/^[^0-9]+/) || [''])[0];
+          box.querySelector('[data-ph-was-val]').textContent = was;
+          chip.textContent = sym + (diff % 1 ? diff.toFixed(2) : diff) + ' OFF';
+          wasEl.hidden = false;
+          chip.hidden = false;
+        } else {
+          wasEl.hidden = true;
+          chip.hidden = true;
+        }
+      });
+    }
+    function start() {
+      var box = document.querySelector('.dc-sticky-atc__price');
+      if (!box) return;
+      sync();
+      new MutationObserver(sync).observe(box, { childList: true, characterData: true, subtree: true, attributes: true });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  })();
+</script>

@@ -1,0 +1,113 @@
+{%- comment -%}
+  DOUCE: scrolling benefit ticker (circle-check + short phrase) on a soft grey band.
+  Loops right to left, pauses on hover, becomes a swipe row for reduced-motion visitors.
+  Only list claims you can back up about the product and the store.
+{%- endcomment -%}
+{%- liquid
+  assign item_count = section.blocks.size
+  assign reps = 3
+  assign duration = section.settings.speed | times: item_count | times: reps
+-%}
+{%- if item_count > 0 -%}
+  <section
+    class="dc-ticker color-{{ section.settings.color_scheme }}"
+    style="--dc-pt: {{ section.settings.padding_top }}px; --dc-pb: {{ section.settings.padding_bottom }}px;{% if section.settings.band_color != blank %} --dc-band: {{ section.settings.band_color }};{% endif %}{% if section.settings.text_color != blank %} --dc-band-text: {{ section.settings.text_color }};{% endif %}"
+  >
+    <div
+      class="dc-strip dc-strip--pausable dc-ticker__band"
+      style="--dc-strip-duration: {{ duration }}s;"
+      role="group"
+      aria-label="{{ 'sections.slideshow.load_slide' | t | default: 'Highlights' | escape }}"
+    >
+      <div class="dc-strip__track">
+        {%- for copy in (1..2) -%}
+          <ul class="dc-strip__list dc-ticker__list" role="list"{% if copy == 2 %} aria-hidden="true"{% endif %}>
+            {%- for rep in (1..reps) -%}
+            {%- for block in section.blocks -%}
+              {%- if block.settings.text != blank -%}
+                <li class="dc-ticker__item"{% if copy == 1 and rep == 1 %} {{ block.shopify_attributes }}{% elsif rep > 1 %} aria-hidden="true"{% endif %}>
+                  <svg class="dc-ticker__icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <circle cx="12" cy="12" r="9.25"></circle>
+                    <path d="M8 12.4l2.7 2.7L16.2 9.4"></path>
+                  </svg>
+                  <span class="dc-ticker__text">{{ block.settings.text | escape }}</span>
+                </li>
+              {%- endif -%}
+            {%- endfor -%}
+            {%- endfor -%}
+          </ul>
+        {%- endfor -%}
+      </div>
+    </div>
+  </section>
+{%- endif -%}
+
+{% stylesheet %}
+.dc-ticker {
+  padding-top: var(--dc-pt, 24px);
+  padding-bottom: var(--dc-pb, 0px);
+  color: rgb(var(--color-foreground));
+  background: rgb(var(--color-background));
+}
+.dc-ticker__band {
+  background: var(--dc-band, rgba(var(--color-foreground), 0.06));
+  color: var(--dc-band-text, inherit);
+  padding: 18px 0;
+}
+.dc-ticker .dc-strip__list.dc-ticker__list {
+  align-items: center;
+  gap: 64px;
+  padding: 0 64px 0 0;
+}
+.dc-ticker__item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.dc-ticker__icon { flex: none; display: block; }
+.dc-ticker__text { font-size: 20px; line-height: 1.2; font-weight: 400; }
+@media (max-width: 749px) {
+  .dc-ticker__band { padding: 14px 0; }
+  .dc-ticker .dc-strip__list.dc-ticker__list { gap: 40px; padding-right: 40px; }
+  .dc-ticker__text { font-size: 16px; }
+  .dc-ticker__icon { width: 20px; height: 20px; }
+}
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "DOUCE benefit ticker",
+  "tag": "div",
+  "class": "section-douce-benefit-ticker",
+  "settings": [
+    { "type": "range", "id": "speed", "label": "Seconds per item", "info": "Higher is slower.", "min": 2, "max": 12, "step": 1, "default": 5 },
+    { "type": "color", "id": "band_color", "label": "Band color", "info": "Leave empty for the default soft grey." },
+    { "type": "color", "id": "text_color", "label": "Text & icon color", "info": "Leave empty to use the theme text color." },
+    { "type": "color_scheme", "id": "color_scheme", "label": "Color scheme", "default": "scheme-1" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 120, "step": 4, "unit": "px", "default": 24 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 120, "step": 4, "unit": "px", "default": 0 }
+  ],
+  "blocks": [
+    {
+      "type": "item",
+      "name": "Item",
+      "limit": 12,
+      "settings": [
+        { "type": "text", "id": "text", "label": "Text", "default": "Helps reduce chlorine" }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "DOUCE benefit ticker",
+      "blocks": [
+        { "type": "item" },
+        { "type": "item" },
+        { "type": "item" }
+      ]
+    }
+  ]
+}
+{% endschema %}

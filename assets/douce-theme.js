@@ -89,19 +89,22 @@
           };
 
           this.button.addEventListener('click', () => {
-            if (this.mainButton.disabled) {
-              this.mainButton.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            // Buy now: same behaviour as the main "Buy now" button (adds the item, goes to checkout).
+            const buyNow = document.querySelector('product-info [data-douce-buy-now]');
+            const target = buyNow || this.mainButton;
+            if (target.disabled) {
+              target.scrollIntoView({ behavior: 'smooth', block: 'center' });
               return;
             }
-            this.mainButton.click();
+            target.click();
           });
 
           const mobileAllowed = this.dataset.mobile !== 'false';
           this.observer = new IntersectionObserver(([entry]) => {
-            const passed = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+            const passed = !entry.isIntersecting && entry.boundingClientRect.bottom < window.innerHeight * 0.5;
             const allowed = mobileAllowed || window.matchMedia('(min-width: 750px)').matches;
             this.setVisible(passed && allowed);
-          });
+          }, { rootMargin: '-50% 0px 0px 0px' });
           this.observer.observe(this.mainButton);
 
           this.onPurchaseChange = (event) => {
@@ -128,6 +131,14 @@
           this.button.tabIndex = visible ? 0 : -1;
         }
 
+        // Shows or hides the struck-through "was" price next to the sticky price.
+        setCompare(text) {
+          const el = this.querySelector('[data-sticky-compare]');
+          if (!el) return;
+          el.textContent = text || '';
+          el.hidden = !text;
+        }
+
         onVariantChange(event) {
           const variant = event?.data?.variant;
           const sectionId = event?.data?.sectionId;
@@ -143,6 +154,8 @@
               const priceItem = price?.querySelector('.price--on-sale .price-item--last, .price__regular .price-item--regular');
               const target = this.querySelector('[data-sticky-price]');
               if (priceItem && target) target.textContent = priceItem.textContent.trim();
+              const was = price?.querySelector('.price--on-sale .price__sale s.price-item--regular, .price--on-sale .price-item--regular');
+              this.setCompare(was && price.querySelector('.price--on-sale') ? was.textContent.trim() : '');
             }
             const available = !variant || variant.available;
             const label = this.querySelector('[data-sticky-label]');
@@ -173,7 +186,10 @@
             const price = Number(radio.dataset.price);
             const purchase = document.querySelector('product-info .douce-purchase');
             if (target && price) {
-              target.textContent = formatMoney(price, purchase?.dataset.moneyFormat || window.Shopify?.money_format);
+              const fmt = purchase?.dataset.moneyFormat || window.Shopify?.money_format;
+              target.textContent = formatMoney(price, fmt);
+              const was = Number(radio.dataset.compare);
+              this.setCompare(was > price ? formatMoney(was, fmt) : '');
               return true;
             }
           }
@@ -189,6 +205,8 @@
           const price = Number(option?.dataset.price);
           if (!price || !target) return false;
           target.textContent = formatMoney(price, purchase.dataset.moneyFormat);
+          const was = Number(option.dataset.compare);
+          this.setCompare(was > price ? formatMoney(was, purchase.dataset.moneyFormat) : '');
           return true;
         }
       }
@@ -346,4 +364,37 @@
       }
     );
   }
+})();
+
+/* Mobile: collapse the long Loox reviews widget behind a "Show all reviews" button (desktop shows all 20). */
+(function () {
+  var mq = window.matchMedia('(max-width: 749px)');
+  var MAX = 1800;
+  function setup(section) {
+    if (section.dataset.dcLooxReady) return;
+    var done = false;
+    function check() {
+      if (done || !mq.matches) return;
+      if (section.scrollHeight <= MAX + 200) return;
+      done = true;
+      section.dataset.dcLooxReady = '1';
+      section.classList.add('dc-loox-collapsed');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dc-loox-more';
+      btn.textContent = 'Show all reviews';
+      btn.addEventListener('click', function () {
+        section.classList.remove('dc-loox-collapsed');
+        btn.remove();
+      });
+      section.insertAdjacentElement('afterend', btn);
+    }
+    if (window.ResizeObserver) new ResizeObserver(check).observe(section);
+    window.setTimeout(check, 3000);
+  }
+  function init() {
+    document.querySelectorAll('[id$="__1794859118ba28a03f"]').forEach(setup);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();

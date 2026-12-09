@@ -1,0 +1,322 @@
+{%- comment -%} DOUCE: "Results" band — heading, two-tab pill switch, centred photo, stats left and right of it. Per tab: first 3 stats go left, the next 3 go right. {%- endcomment -%}
+<section
+  id="{{ section.settings.anchor | default: section.id | handleize }}"
+  class="dc-sci"
+  style="--dc-pt: {{ section.settings.padding_top }}px; --dc-pb: {{ section.settings.padding_bottom }}px; --dc-sci-bg: {{ section.settings.background_color }}; --dc-sci-text: {{ section.settings.text_color }}; --dc-sci-zoom: {{ section.settings.zoom | divided_by: 100.0 }};"
+>
+  <div class="dc-container">
+    {%- if section.settings.heading != blank -%}
+      <h2 class="dc-heading dc-sci__heading">{{ section.settings.heading }}</h2>
+    {%- endif -%}
+    {%- if section.settings.text != blank -%}
+      <p class="dc-sci__sub">{{ section.settings.text | escape }}</p>
+    {%- endif -%}
+
+    <div class="dc-sci__tabs" role="tablist">
+      <button type="button" class="dc-sci__tab is-active" role="tab" aria-selected="true" data-dc-sci-tab="1">{{ section.settings.tab_1_label | escape }}</button>
+      {%- if section.settings.tab_2_label != blank -%}
+        <button type="button" class="dc-sci__tab" role="tab" aria-selected="false" data-dc-sci-tab="2">{{ section.settings.tab_2_label | escape }}</button>
+      {%- endif -%}
+    </div>
+
+    {%- assign zoom_sizes = '(min-width: 750px) ' | append: section.settings.zoom | append: 'vw, 420px' -%}
+    <div class="dc-sci__bg">
+      <div class="dc-sci__bgimg is-active" data-dc-sci-bg="1">
+        {%- if section.settings.image != blank -%}
+          {{
+            section.settings.image
+            | image_url: width: 3200
+            | image_tag:
+              widths: '1200, 1600, 2000, 2400, 3200',
+              sizes: zoom_sizes,
+              alt: '',
+              loading: 'lazy'
+          }}
+        {%- else -%}
+          {{ 'product-apparel-1' | placeholder_svg_tag: 'placeholder-svg' }}
+        {%- endif -%}
+      </div>
+      {%- if section.settings.tab_2_label != blank -%}
+        {%- assign image_2 = section.settings.image_2 | default: section.settings.image -%}
+        <div class="dc-sci__bgimg" data-dc-sci-bg="2">
+          {%- if image_2 != blank -%}
+            {{
+              image_2
+              | image_url: width: 3200
+              | image_tag:
+                widths: '1200, 1600, 2000, 2400, 3200',
+                sizes: zoom_sizes,
+                alt: '',
+                loading: 'lazy'
+            }}
+          {%- else -%}
+            {{ 'product-apparel-1' | placeholder_svg_tag: 'placeholder-svg' }}
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+    </div>
+
+    <div class="dc-sci__stage">
+      <div class="dc-sci__photo" aria-hidden="true"></div>
+
+      {%- for tab in (1..2) -%}
+        <div class="dc-sci__panel" data-dc-sci-panel="{{ tab }}"{% unless forloop.first %} hidden{% endunless %}>
+          {%- assign n = 0 -%}
+          <div class="dc-sci__col dc-sci__col--left">
+            {%- for block in section.blocks -%}
+              {%- assign block_tab = block.settings.tab | plus: 0 -%}
+              {%- if block_tab == tab -%}
+                {%- assign n = n | plus: 1 -%}
+                {%- if n <= 3 -%}
+                  <div class="dc-sci__stat" {{ block.shopify_attributes }}>
+                    <p class="dc-sci__num">{{ block.settings.value | escape }}</p>
+                    <p class="dc-sci__label">{{ block.settings.label | escape | newline_to_br }}</p>
+                  </div>
+                {%- endif -%}
+              {%- endif -%}
+            {%- endfor -%}
+          </div>
+          {%- assign n = 0 -%}
+          <div class="dc-sci__col dc-sci__col--right">
+            {%- for block in section.blocks -%}
+              {%- assign block_tab = block.settings.tab | plus: 0 -%}
+              {%- if block_tab == tab -%}
+                {%- assign n = n | plus: 1 -%}
+                {%- if n > 3 and n <= 6 -%}
+                  <div class="dc-sci__stat" {{ block.shopify_attributes }}>
+                    <p class="dc-sci__num">{{ block.settings.value | escape }}</p>
+                    <p class="dc-sci__label">{{ block.settings.label | escape | newline_to_br }}</p>
+                  </div>
+                {%- endif -%}
+              {%- endif -%}
+            {%- endfor -%}
+          </div>
+        </div>
+      {%- endfor -%}
+    </div>
+
+    {%- if section.settings.footnote != blank -%}
+      <p class="dc-sci__footnote">{{ section.settings.footnote | escape }}</p>
+    {%- endif -%}
+  </div>
+</section>
+
+<script>
+  (function () {
+    document.querySelectorAll('#{{ section.settings.anchor | default: section.id | handleize }} .dc-sci__tab').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var root = btn.closest('.dc-sci');
+        root.querySelectorAll('.dc-sci__tab').forEach(function (b) {
+          var on = b === btn;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        root.querySelectorAll('.dc-sci__panel').forEach(function (p) {
+          p.hidden = p.getAttribute('data-dc-sci-panel') !== btn.getAttribute('data-dc-sci-tab');
+        });
+        root.querySelectorAll('[data-dc-sci-bg]').forEach(function (el) {
+          el.classList.toggle('is-active', el.getAttribute('data-dc-sci-bg') === btn.getAttribute('data-dc-sci-tab'));
+        });
+      });
+    });
+  })();
+</script>
+
+{% stylesheet %}
+  .dc-sci {
+    background: var(--dc-sci-bg, #e9e5ed);
+    padding-top: var(--dc-pt, 80px);
+    padding-bottom: var(--dc-pb, 80px);
+    color: var(--dc-sci-text, #111);
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    min-height: 760px;
+  }
+  .dc-sci .dc-sci__heading {
+    --dc-h-size: clamp(30px, 3.6vw, 44px);
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+  }
+  .dc-sci .dc-sci__heading em { letter-spacing: normal; }
+  .dc-sci__sub { margin: 12px 0 0; font-size: 16px; }
+  .dc-sci__tabs {
+    display: inline-flex;
+    gap: 4px;
+    margin-top: 24px;
+    padding: 6px;
+    background: #fff;
+    border-radius: 999px;
+    position: relative;
+    z-index: 2;
+  }
+  .dc-sci__tab {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: #9a9a9a;
+    font: inherit;
+    font-size: 16px;
+    padding: 8px 22px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background .2s, color .2s;
+  }
+  .dc-sci__tab.is-active { background: #000; color: #fff; }
+  .dc-sci__stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 420px) minmax(0, 1fr);
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+    column-gap: 24px;
+    align-items: start;
+    max-width: 1100px;
+    margin: -24px auto 0;
+    padding: 24px 0 8px;
+    min-height: 560px; /* the empty photo spacer can collapse: force the stage height so rows spread out */
+  }
+  .dc-sci__photo {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    aspect-ratio: 4 / 5;
+  }
+  .dc-sci__bg {
+    position: absolute;
+    top: clamp(70px, 7vw, 100px);
+    bottom: 0;
+    /* Cap the photo width so the face keeps the same size on very wide screens (cover scales with width) */
+    right: max(0px, calc((100% - 1300px) / 2));
+    left: max(0px, calc((100% - 1300px) / 2));
+    z-index: 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 8%), linear-gradient(to right, transparent 0, #000 10%, #000 90%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to bottom, transparent 0, #000 8%), linear-gradient(to right, transparent 0, #000 10%, #000 90%, transparent 100%);
+    mask-composite: intersect;
+  }
+  .dc-sci__bgimg {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.45s ease;
+  }
+  .dc-sci__bgimg.is-active { opacity: 1; }
+  .dc-sci__bg img, .dc-sci__bg svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+    transform: scale(var(--dc-sci-zoom, 1.3));
+    transform-origin: 50% 18%;
+  }
+  .dc-sci .dc-sci__heading,
+  .dc-sci__sub,
+  .dc-sci__tabs,
+  .dc-sci__stage,
+  .dc-sci__footnote { position: relative; z-index: 1; }
+  .dc-sci__panel { display: contents; }
+  .dc-sci__panel[hidden] { display: none; }
+  /* Each stat is a grid item: left and right stats of the same row share the same line, tops aligned */
+  .dc-sci__col { display: contents; }
+  .dc-sci__col--left .dc-sci__stat { grid-column: 1; justify-self: start; text-align: left; }
+  .dc-sci__col--right .dc-sci__stat { grid-column: 3; justify-self: end; text-align: right; }
+  .dc-sci__col .dc-sci__stat:nth-child(1) { grid-row: 1; }
+  .dc-sci__col .dc-sci__stat:nth-child(2) { grid-row: 2; }
+  .dc-sci__col .dc-sci__stat:nth-child(3) { grid-row: 3; }
+  /* Spread over the full photo height: first stat at the top, last at the bottom, middle centered */
+  .dc-sci__col .dc-sci__stat:nth-child(1) { align-self: start; }
+  .dc-sci__col .dc-sci__stat:nth-child(2) { align-self: center; }
+  .dc-sci__col .dc-sci__stat:nth-child(3) { align-self: end; }
+  /* Stats animate in each time a tab is shown (the panel goes from display:none to visible) */
+  @keyframes dc-sci-in {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .dc-sci__panel:not([hidden]) .dc-sci__stat {
+    animation: dc-sci-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .dc-sci__panel:not([hidden]) .dc-sci__stat:nth-child(2) { animation-delay: 0.08s; }
+  .dc-sci__panel:not([hidden]) .dc-sci__stat:nth-child(3) { animation-delay: 0.16s; }
+  @media (prefers-reduced-motion: reduce) {
+    .dc-sci__panel:not([hidden]) .dc-sci__stat { animation: none; }
+    .dc-sci__bgimg { transition: none; }
+  }
+  .dc-sci__num {
+    margin: 0;
+    font-size: clamp(52px, 7.4vw, 104px);
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+  .dc-sci__label { margin: 14px 0 0; font-size: clamp(16px, 1.6vw, 20px); line-height: 1.35; }
+  .dc-sci__footnote { margin: 28px auto 0; max-width: 640px; font-size: 12px; opacity: .65; }
+  @media (max-width: 749px) {
+    /* Mobile: same layout as desktop, stats on each side of the face, scaled down */
+    .dc-sci { min-height: 0; padding-bottom: 8px; }
+    .dc-sci__bg {
+      top: 140px; left: 15%; right: 15%; bottom: auto; aspect-ratio: 4 / 5;
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 8%, #000 80%, transparent 100%), linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%);
+      -webkit-mask-composite: source-in;
+      mask-image: linear-gradient(to bottom, transparent 0, #000 8%, #000 80%, transparent 100%), linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%);
+      mask-composite: intersect;
+    }
+    .dc-sci__bg img, .dc-sci__bg svg { transform: scale(var(--dc-sci-zoom-m, 1.08)); transform-origin: 50% 12%; }
+    .dc-sci__stage {
+      grid-template-columns: minmax(0, 1fr) 34% minmax(0, 1fr);
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      column-gap: 4px;
+      min-height: 380px;
+      margin-top: 12px;
+      padding: 12px 14px 8px;
+      row-gap: 0;
+    }
+    .dc-sci__photo { display: block; }
+    .dc-sci__col--left .dc-sci__stat { grid-column: 1; }
+    .dc-sci__col--right .dc-sci__stat { grid-column: 3; }
+    .dc-sci__num { font-size: 34px; }
+    .dc-sci__label { font-size: 12.5px; margin-top: 6px; line-height: 1.3; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "DOUCE results tabs",
+  "tag": "div",
+  "class": "section-douce-results-tabs",
+  "max_blocks": 12,
+  "settings": [
+    { "type": "text", "id": "anchor", "label": "Anchor ID", "default": "results" },
+    { "type": "inline_richtext", "id": "heading", "label": "Heading", "default": "Test results" },
+    { "type": "text", "id": "text", "label": "Subtitle" },
+    { "type": "text", "id": "tab_1_label", "label": "Tab 1 label", "default": "Water" },
+    { "type": "text", "id": "tab_2_label", "label": "Tab 2 label", "info": "Leave empty for a single tab." },
+    { "type": "image_picker", "id": "image", "label": "Tab 1 image", "info": "Background photo shown for the first tab. Use your own photo." },
+    { "type": "image_picker", "id": "image_2", "label": "Tab 2 image", "info": "Background photo shown for the second tab. Leave empty to keep the first photo." },
+    { "type": "text", "id": "footnote", "label": "Footnote", "info": "Name the test, lab and date behind the numbers." },
+    { "type": "range", "id": "zoom", "label": "Photo zoom (desktop)", "min": 100, "max": 200, "step": 5, "unit": "%", "default": 130, "info": "Enlarges the face. Quality stays sharp as long as the uploaded photo is large (2500 px or wider)." },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#e9e5ed" },
+    { "type": "color", "id": "text_color", "label": "Text color", "default": "#111111" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 80 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 0 }
+  ],
+  "blocks": [
+    {
+      "type": "stat",
+      "name": "Stat",
+      "settings": [
+        {
+          "type": "select",
+          "id": "tab",
+          "label": "Tab",
+          "options": [{ "value": "1", "label": "Tab 1" }, { "value": "2", "label": "Tab 2" }],
+          "default": "1"
+        },
+        { "type": "text", "id": "value", "label": "Number", "default": "00%" },
+        { "type": "textarea", "id": "label", "label": "Label", "info": "A line break splits the text over two lines.", "default": "your verified\nresult" }
+      ]
+    }
+  ],
+  "presets": [{ "name": "DOUCE results tabs" }]
+}
+{% endschema %}

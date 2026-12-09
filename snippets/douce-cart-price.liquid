@@ -1,0 +1,58 @@
+{% doc %}
+  DOUCE cart price: bold current price, struck-through "was" price and a small "$X OFF" chip, like the product page.
+  The "was" price is the variant's compare-at price (or the original price when a discount applies).
+
+  @param {object} item - cart line item.
+  @param {string} [mode] - 'unit' (price per item, with chip) or 'line' (line total, no chip).
+{% enddoc %}
+{%- liquid
+  assign dc_was = item.original_price
+  if item.variant.compare_at_price > dc_was
+    assign dc_was = item.variant.compare_at_price
+  endif
+
+  comment
+    Same "was" price as the product page kit cards: the product's price_separated metafield
+    (Money metafield in cents, or a plain number in dollars such as 99).
+  endcomment
+  assign dc_sep_mf = item.product.metafields.douce.price_separated
+  if dc_sep_mf == blank
+    assign dc_sep_mf = item.product.metafields.custom.price_separated
+  endif
+  assign dc_sep_cents = 0
+  if dc_sep_mf.value != blank
+    if dc_sep_mf.type == 'money'
+      assign dc_sep_cents = dc_sep_mf.value | append: '' | plus: 0
+    else
+      assign dc_sep_num = dc_sep_mf.value | append: '' | strip | plus: 0
+      if dc_sep_num > 0
+        assign dc_sep_cents = dc_sep_num | times: 100 | round
+      endif
+    endif
+  endif
+  if dc_sep_cents > dc_was
+    assign dc_was = dc_sep_cents
+  endif
+  assign dc_now = item.final_price
+  if mode == 'line'
+    assign dc_was = dc_was | times: item.quantity
+    assign dc_now = item.final_line_price
+  endif
+  assign dc_diff = dc_was | minus: dc_now
+-%}
+{%- if mode == 'line' and item.quantity == 1 -%}
+  {%- comment -%}Price already shown once under the title; no duplicate line total for a single unit.{%- endcomment -%}
+{%- elsif dc_diff > 0 -%}
+  <div class="dc-cart-price{% if mode == 'line' %} dc-cart-price--line{% endif %}">
+    <strong class="dc-cart-price__now">{{ dc_now | money }}</strong>
+    <span class="visually-hidden">{{ 'products.product.price.regular_price' | t }}</span>
+    <s class="dc-cart-price__was">{{ dc_was | money }}</s>
+    {%- unless mode == 'line' -%}
+      <span class="dc-cart-price__chip">{{ dc_diff | money_without_trailing_zeros }} OFF</span>
+    {%- endunless -%}
+  </div>
+{%- else -%}
+  <div class="dc-cart-price{% if mode == 'line' %} dc-cart-price--line{% endif %}">
+    <strong class="dc-cart-price__now">{{ dc_now | money }}</strong>
+  </div>
+{%- endif -%}

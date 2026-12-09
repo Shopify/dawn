@@ -70,7 +70,7 @@
       {%- endif -%}
     </div>
   {%- endif -%}
-  <div class="dc-kits" role="radiogroup" aria-labelledby="KitLabel-{{ block.id }}">
+  <div class="dc-kits" role="radiogroup"{% if block.settings.heading != blank %} aria-labelledby="KitLabel-{{ block.id }}"{% else %} aria-label="Choose your kit"{% endif %}>
     {%- comment -%} Card 1: the current product on its own. {%- endcomment -%}
     {%- liquid
       assign self_title = block.settings.title_1 | default: product.metafields.custom.kit_title.value | default: product.metafields.douce.kit_title.value | default: product.title
@@ -86,6 +86,7 @@
         value="self"
         data-variant-id="{{ cur.id }}"
         data-price="{{ cur.price }}"
+        data-compare="{% if cur.compare_at_price > cur.price %}{{ cur.compare_at_price }}{% endif %}"
         data-available="{{ cur.available }}"
         checked
       >
@@ -125,10 +126,26 @@
         endif
         assign self_save_cents = self_sep_cents | minus: cur.price
       -%}
+      {%- liquid
+        assign self_off_base = 0
+        if cur.compare_at_price > cur.price
+          assign self_off_base = cur.compare_at_price
+        elsif self_sep_cents > cur.price
+          assign self_off_base = self_sep_cents
+        endif
+        assign self_off_pct = 0
+        if self_off_base > 0
+          assign self_off_diff = self_off_base | minus: cur.price
+          assign self_off_pct = self_off_diff | times: 100.0 | divided_by: self_off_base | round
+        endif
+      -%}
       <span class="dc-kit__price">
+        {%- if self_off_pct > 0 -%}
+          <span class="dc-kit__save dc-kit__off">{{ self_off_pct }}% off</span>
+        {%- endif -%}
         {%- if self_sep_cents > 0 and self_save_cents > 0 -%}
           <span class="dc-kit__sep">
-            {{- block.settings.separate_label | default: 'Bought separately' | escape }}
+            {{- block.settings.separate_label | escape }}
             <s>{{ self_sep_cents | money }}</s>
           </span>
         {%- elsif cur.compare_at_price > cur.price -%}
@@ -242,6 +259,7 @@
             value="kit-{{ kit.id }}"
             data-variant-id="{{ match_v.id }}"
             data-price="{{ match_v.price }}"
+            data-compare="{% if sep_cents > match_v.price %}{{ sep_cents }}{% elsif match_v.compare_at_price > match_v.price %}{{ match_v.compare_at_price }}{% endif %}"
             data-available="{{ match_v.available }}"
             data-title="{{ kit_title | default: kit.title | escape }}"
             data-variant-title="{% unless kit.has_only_default_variant %}{{ match_v.title | escape }}{% endunless %}"
@@ -273,7 +291,7 @@
           <span class="dc-kit__price">
             {%- if kit_sep != blank -%}
               <span class="dc-kit__sep">
-                {{- block.settings.separate_label | default: 'Bought separately' | escape }}
+                {{- block.settings.separate_label | escape }}
                 <s>
                   {%- if sep_cents > 0 -%}
                     {{ sep_cents | money }}
@@ -300,3 +318,16 @@
   </div>
 </div>
 {%- endif -%}
+
+{% stylesheet %}
+.dc-kit__price .dc-kit__off {
+  background: #d3322b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  box-shadow: 0 2px 6px rgba(211, 50, 43, 0.26);
+}
+{% endstylesheet %}

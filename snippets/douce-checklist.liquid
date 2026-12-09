@@ -7,9 +7,16 @@
   {%- for i in (1..6) -%}
     {%- assign key = 'item_' | append: i -%}
     {%- if block.settings[key] != blank -%}
+      {%- assign item_lc = block.settings[key] | downcase -%}
+      {%- assign target = 'results' -%}
+      {%- if item_lc contains 'setup' or item_lc contains 'install' -%}
+        {%- assign target = 'install' -%}
+      {%- endif -%}
       <li>
-        {%- render 'douce-icon', name: block.settings.icon, size: 16 -%}
-        <span>{{ block.settings[key] | escape }}</span>
+        <a class="dc-checks__link" href="#{{ target }}" data-dc-scroll-target="{{ target }}">
+          <svg class="dc-checks__icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="12" fill="#0e6b35"/><path d="M6.8 12.4l3.6 3.6 6.8-7.4" fill="none" stroke="#d4f01e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>{{ block.settings[key] | escape }}</span>
+        </a>
       </li>
     {%- endif -%}
   {%- endfor -%}
@@ -26,3 +33,24 @@
     {{ items }}
   </ul>
 {%- endif -%}
+
+<style>
+  .dc-checks { gap: 12px 24px; }
+  .dc-checks__link { display: inline-flex; align-items: center; gap: 12px; color: rgb(28,28,28); font-size: 17px; font-weight: 500; line-height: 1.35; letter-spacing: -0.01em; text-decoration: none; cursor: pointer; }
+  .dc-checks__icon { flex: none; filter: drop-shadow(0 1px 2px rgba(14,107,53,.25)); }
+  .dc-checks__link:hover span { text-decoration: underline; text-underline-offset: 3px; }
+</style>
+<script>
+  (function () {
+    if (window.__dcChecksLink) return;
+    window.__dcChecksLink = true;
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('[data-dc-scroll-target]');
+      if (!a) return;
+      var t = document.getElementById(a.getAttribute('data-dc-scroll-target'));
+      if (!t) return;
+      e.preventDefault();
+      t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  })();
+</script>

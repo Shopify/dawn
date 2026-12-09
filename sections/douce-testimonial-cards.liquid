@@ -1,0 +1,256 @@
+{%- comment -%}
+  DOUCE: grid of customer testimonial cards (photo, name, stars, headline, verified line, quote).
+  Use only real testimonials from real customers, with their permission. Never invent names, photos or ratings.
+  Renders nothing until at least one card is added.
+{%- endcomment -%}
+{%- if section.blocks.size > 0 -%}
+  <section
+    id="dc-testimonials"
+    class="dc-section dc-tcards dc-tcards--{{ section.settings.alignment }} dc-tcards--font-{{ section.settings.heading_font }} color-{{ section.settings.color_scheme }}{% if section.settings.accent_italic %} dc-accent-italic{% endif %}"
+    style="--dc-pt: {{ section.settings.padding_top }}px; --dc-pb: {{ section.settings.padding_bottom }}px; scroll-margin-top: 90px;{% if section.settings.heading_color != blank %} --dc-tc-heading: {{ section.settings.heading_color }};{% endif %}{% if section.settings.accent_color != blank %} --dc-tc-accent: {{ section.settings.accent_color }};{% endif %}{% if section.settings.text_color != blank %} --dc-tc-text: {{ section.settings.text_color }};{% endif %}{% if section.settings.background_color != blank %} background: {{ section.settings.background_color }};{% endif %}"
+  >
+    <div class="dc-container">
+      {%- if section.settings.heading != blank or section.settings.text != blank -%}
+        <div class="dc-tcards__head">
+          {%- if section.settings.heading != blank -%}
+            <h2 class="dc-heading dc-heading--l">{{ section.settings.heading }}</h2>
+          {%- endif -%}
+          {%- if section.settings.text != blank -%}
+            <p class="dc-tcards__intro">{{ section.settings.text | escape }}</p>
+          {%- endif -%}
+        </div>
+      {%- endif -%}
+
+      <ul class="dc-tcards__grid" role="list">
+        {%- for block in section.blocks -%}
+          <li class="dc-tcards__card" {{ block.shopify_attributes }}>
+            {%- if block.settings.image != blank -%}
+              <div class="dc-tcards__photo dc-media">
+                {%- render 'douce-image',
+                  image: block.settings.image,
+                  alt: block.settings.alt,
+                  sizes: '(min-width: 990px) 30vw, (min-width: 750px) 45vw, 90vw'
+                -%}
+              </div>
+            {%- endif -%}
+            <div class="dc-tcards__body">
+              {%- if block.settings.name != blank -%}
+                <p class="dc-tcards__name">{{ block.settings.name | escape }}</p>
+              {%- endif -%}
+              <p class="dc-tcards__rating">
+                <span class="dc-tcards__stars" aria-label="{{ block.settings.rating }} out of 5">
+                  {%- for i in (1..5) -%}
+                    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="{% if i <= block.settings.rating %}currentColor{% else %}none{% endif %}" stroke="currentColor" stroke-width="1.5"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path></svg>
+                  {%- endfor -%}
+                </span>
+                {%- if block.settings.headline != blank -%}
+                  <span class="dc-tcards__headline">{{ block.settings.headline | escape }}</span>
+                {%- endif -%}
+              </p>
+              {%- if block.settings.location != blank -%}
+                <p class="dc-tcards__meta">{{ block.settings.location | escape }}</p>
+              {%- endif -%}
+              {%- if block.settings.verified -%}
+                <p class="dc-tcards__verified">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M8 12.4l2.7 2.7L16.2 9.4"></path></svg>
+                  Verified buyer
+                </p>
+              {%- endif -%}
+              {%- if block.settings.quote != blank -%}
+                <blockquote class="dc-tcards__quote">&ldquo;{{ block.settings.quote | escape }}&rdquo;</blockquote>
+              {%- endif -%}
+            </div>
+          </li>
+        {%- endfor -%}
+      </ul>
+      {%- if section.blocks.size > 1 -%}
+        <div class="dc-tcards__nav" data-tcards-nav>
+          <button type="button" class="dc-tcards__arrow" data-tcards-prev aria-label="Previous testimonial">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          </button>
+          <span class="dc-tcards__count" data-tcards-count aria-live="polite">1 / {{ section.blocks.size }}</span>
+          <button type="button" class="dc-tcards__arrow" data-tcards-next aria-label="Next testimonial">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+        </div>
+      {%- endif -%}
+    </div>
+  </section>
+  <script>
+    (function () {
+      var root = document.currentScript.previousElementSibling;
+      if (!root) return;
+      var grid = root.querySelector('.dc-tcards__grid');
+      var prev = root.querySelector('[data-tcards-prev]');
+      var next = root.querySelector('[data-tcards-next]');
+      var count = root.querySelector('[data-tcards-count]');
+      if (!grid || !prev || !next) return;
+      var cards = grid.children;
+      function step() {
+        var c = cards[0];
+        return c ? c.getBoundingClientRect().width + (parseFloat(getComputedStyle(grid).columnGap) || 14) : 300;
+      }
+      function update() {
+        var i = Math.round(grid.scrollLeft / step());
+        i = Math.max(0, Math.min(cards.length - 1, i));
+        if (count) count.textContent = i + 1 + ' / ' + cards.length;
+        prev.disabled = grid.scrollLeft <= 4;
+        next.disabled = grid.scrollLeft + grid.clientWidth >= grid.scrollWidth - 4;
+      }
+      prev.addEventListener('click', function () { grid.scrollBy({ left: -step(), behavior: 'smooth' }); });
+      next.addEventListener('click', function () { grid.scrollBy({ left: step(), behavior: 'smooth' }); });
+      grid.addEventListener('scroll', function () { window.requestAnimationFrame(update); }, { passive: true });
+      window.addEventListener('resize', update);
+      /* mouse drag to scroll (touch already works natively) */
+      var down = false, startX = 0, startLeft = 0, moved = false;
+      grid.addEventListener('pointerdown', function (e) {
+        if (e.pointerType !== 'mouse') return;
+        down = true; moved = false; startX = e.clientX; startLeft = grid.scrollLeft;
+      });
+      window.addEventListener('pointermove', function (e) {
+        if (!down) return;
+        var dx = e.clientX - startX;
+        if (Math.abs(dx) > 4) { moved = true; grid.style.scrollSnapType = 'none'; grid.style.cursor = 'grabbing'; }
+        grid.scrollLeft = startLeft - dx;
+      });
+      window.addEventListener('pointerup', function () {
+        if (!down) return;
+        down = false; grid.style.cursor = ''; grid.style.scrollSnapType = '';
+        if (moved) grid.scrollBy({ left: 0, behavior: 'smooth' });
+      });
+      update();
+    })();
+  </script>
+{%- endif -%}
+
+{% stylesheet %}
+.dc-tcards { --dc-tc-accent: #0e6b35; }
+.dc-tcards .dc-tcards__head {
+  max-width: 760px;
+  margin: 0 auto 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+}
+.dc-tcards--left .dc-tcards__head { margin-left: 0; align-items: flex-start; text-align: left; max-width: 640px; }
+.dc-tcards .dc-tcards__head .dc-heading {
+  margin: 0;
+  line-height: 1.05;
+  color: var(--dc-tc-heading, inherit);
+}
+.dc-tcards--font-body .dc-tcards__head .dc-heading {
+  font-family: var(--font-body);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.dc-tcards.dc-accent-italic .dc-tcards__head .dc-heading em,
+.dc-tcards.dc-accent-italic .dc-tcards__head .dc-heading i { color: var(--dc-tc-accent); }
+.dc-tcards .dc-tcards__intro {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--dc-tc-text, rgba(var(--color-foreground), 0.75));
+}
+.dc-tcards .dc-tcards__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  align-items: stretch;
+}
+.dc-tcards .dc-tcards__card {
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 6px 24px rgba(16, 41, 27, 0.08);
+  overflow: hidden;
+}
+.dc-tcards .dc-tcards__photo { aspect-ratio: 1 / 1; border-radius: 0; }
+.dc-tcards .dc-tcards__photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dc-tcards .dc-tcards__body { padding: 24px 24px 28px; display: flex; flex-direction: column; gap: 8px; flex: 1; text-align: left; color: #10291b; }
+.dc-tcards .dc-tcards__name { margin: 0; font-size: 15px; font-weight: 700; }
+.dc-tcards .dc-tcards__rating { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; font-size: 16px; font-weight: 600; }
+.dc-tcards .dc-tcards__stars { display: inline-flex; gap: 2px; color: var(--dc-tc-accent); }
+.dc-tcards .dc-tcards__meta { margin: 0; font-size: 14px; color: rgba(16, 41, 27, 0.6); }
+.dc-tcards .dc-tcards__verified { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--dc-tc-accent); }
+.dc-tcards .dc-tcards__quote { margin: 12px 0 0; font-size: 15px; line-height: 1.65; color: rgba(16, 41, 27, 0.85); }
+.dc-tcards .dc-tcards__nav { display: none; }
+@media (max-width: 989px) {
+  .dc-tcards .dc-tcards__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 749px) {
+  /* Swipeable carousel on mobile instead of a long stack of cards */
+  .dc-tcards .dc-tcards__grid {
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    margin-inline: calc(var(--dc-gutter, 20px) * -1);
+    padding: 4px var(--dc-gutter, 20px) 24px;
+    scroll-padding-inline: var(--dc-gutter, 20px);
+  }
+  .dc-tcards .dc-tcards__grid::-webkit-scrollbar { display: none; }
+  .dc-tcards .dc-tcards__card { flex: 0 0 82%; scroll-snap-align: start; }
+  .dc-tcards .dc-tcards__photo { aspect-ratio: 4 / 3; }
+  .dc-tcards .dc-tcards__body { padding: 18px 18px 22px; }
+  .dc-tcards .dc-tcards__head { margin-bottom: 24px; }
+  .dc-tcards .dc-tcards__intro { font-size: 16px; }
+  .dc-tcards .dc-tcards__grid { cursor: grab; }
+  .dc-tcards .dc-tcards__nav { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 4px; }
+  .dc-tcards .dc-tcards__arrow {
+    width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(16, 41, 27, 0.2);
+    background: #fff; color: #10291b; display: inline-flex; align-items: center; justify-content: center;
+    padding: 0; cursor: pointer; transition: opacity .2s, background .2s;
+  }
+  .dc-tcards .dc-tcards__arrow:hover:not(:disabled) { background: #f1f6e3; }
+  .dc-tcards .dc-tcards__arrow:disabled { opacity: .35; cursor: default; }
+  .dc-tcards .dc-tcards__count { min-width: 48px; text-align: center; font-size: 14px; font-weight: 600; color: rgba(16, 41, 27, 0.7); }
+}
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "DOUCE testimonial cards",
+  "tag": "div",
+  "class": "section-douce-testimonial-cards",
+  "settings": [
+    { "type": "inline_richtext", "id": "heading", "label": "Heading", "default": "What our customers <em>say</em>" },
+    { "type": "text", "id": "text", "label": "Subheading", "info": "Optional." },
+    { "type": "select", "id": "alignment", "label": "Heading alignment", "options": [{ "value": "center", "label": "Center" }, { "value": "left", "label": "Left" }], "default": "center" },
+    { "type": "select", "id": "heading_font", "label": "Heading font", "options": [{ "value": "display", "label": "Serif (like the other titles)" }, { "value": "body", "label": "Sans-serif (body font)" }], "default": "display" },
+    { "type": "color", "id": "heading_color", "label": "Heading color", "info": "Leave empty for the theme text color." },
+    { "type": "color", "id": "accent_color", "label": "Accent color", "info": "Italic word, stars and verified line.", "default": "#0E6B35" },
+    { "type": "color", "id": "text_color", "label": "Subheading color" },
+    { "type": "color", "id": "background_color", "label": "Section background", "info": "Leave empty to use the color scheme." },
+    { "type": "color_scheme", "id": "color_scheme", "label": "Color scheme", "default": "scheme-1" },
+    { "type": "checkbox", "id": "accent_italic", "label": "Accent the italic word", "default": true },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 64 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 160, "step": 4, "unit": "px", "default": 24 }
+  ],
+  "blocks": [
+    {
+      "type": "testimonial",
+      "name": "Testimonial",
+      "limit": 9,
+      "settings": [
+        { "type": "image_picker", "id": "image", "label": "Photo" },
+        { "type": "text", "id": "alt", "label": "Photo description (alt text)" },
+        { "type": "text", "id": "name", "label": "Name", "info": "For example: Chloe R." },
+        { "type": "range", "id": "rating", "label": "Stars", "min": 1, "max": 5, "step": 1, "default": 5 },
+        { "type": "text", "id": "headline", "label": "Short headline" },
+        { "type": "text", "id": "location", "label": "Location line", "info": "Optional, for example: Reviewed in Texas." },
+        { "type": "checkbox", "id": "verified", "label": "Show \"Verified buyer\"", "info": "Only if it is a real purchase you can check.", "default": false },
+        { "type": "textarea", "id": "quote", "label": "Testimonial" }
+      ]
+    }
+  ],
+  "presets": [{ "name": "DOUCE testimonial cards" }]
+}
+{% endschema %}

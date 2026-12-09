@@ -1,0 +1,205 @@
+{%- comment -%} DOUCE: comparison table — heading, highlighted DOUCE column vs two other columns, check/cross rows, footnote, CTA. {%- endcomment -%}
+<section
+  id="{{ section.settings.anchor | default: section.id | handleize }}"
+  class="dc-ct"
+  style="--dc-pt: {{ section.settings.padding_top }}px; --dc-pb: {{ section.settings.padding_bottom }}px; --dc-ct-bg: {{ section.settings.background_color }}; --dc-ct-hl: {{ section.settings.highlight_color }}; --dc-ct-text: {{ section.settings.text_color }};"
+>
+  <div class="dc-container">
+    {%- if section.settings.heading != blank -%}
+      <h2 class="dc-heading dc-ct__heading">{{ section.settings.heading }}</h2>
+    {%- endif -%}
+
+    <div class="dc-ct__wrap">
+      <div class="dc-ct__head">
+        <div class="dc-ct__spacer" aria-hidden="true">&nbsp;</div>
+        <div class="dc-ct__col dc-ct__col--hl">
+          <div class="dc-ct__img">{%- render 'douce-image', image: section.settings.col_1_image, sizes: '120px', placeholder: 'product-apparel-1' -%}</div>
+          <span>{{ section.settings.col_1_name | escape }}</span>
+        </div>
+        <div class="dc-ct__col">
+          <div class="dc-ct__img">{%- render 'douce-image', image: section.settings.col_2_image, sizes: '120px', placeholder: 'product-apparel-2' -%}</div>
+          <span>{{ section.settings.col_2_name | escape }}</span>
+        </div>
+        <div class="dc-ct__col">
+          <div class="dc-ct__img">{%- render 'douce-image', image: section.settings.col_3_image, sizes: '120px', placeholder: 'product-apparel-3' -%}</div>
+          <span>{{ section.settings.col_3_name | escape }}</span>
+        </div>
+      </div>
+
+      <div class="dc-ct__table">
+        {%- for block in section.blocks -%}
+          <div class="dc-ct__row{% if forloop.last %} dc-ct__row--last{% endif %}" {{ block.shopify_attributes }}>
+            <div class="dc-ct__label">{{ block.settings.label | escape }}</div>
+            {%- for i in (1..3) -%}
+              {%- liquid
+                case i
+                  when 1
+                    assign v = block.settings.col_1
+                  when 2
+                    assign v = block.settings.col_2
+                  else
+                    assign v = block.settings.col_3
+                endcase
+              -%}
+              <div class="dc-ct__cell{% if i == 1 %} dc-ct__cell--hl{% endif %}">
+                {%- if v == 'check' -%}
+                  <span class="dc-ct__ok" aria-label="Yes"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+                {%- elsif v == 'cross' -%}
+                  <span class="dc-ct__no" aria-label="No"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+                {%- endif -%}
+              </div>
+            {%- endfor -%}
+          </div>
+        {%- endfor -%}
+      </div>
+    </div>
+
+    {%- if section.settings.footnote != blank -%}
+      <p class="dc-ct__footnote">{{ section.settings.footnote | escape }}</p>
+    {%- endif -%}
+    {%- if section.settings.button_label != blank -%}
+      <div class="dc-ct__cta">
+        <a class="dc-ct__btn" href="{{ section.settings.button_link | default: '#' }}">{{ section.settings.button_label | escape }}</a>
+      </div>
+    {%- endif -%}
+  </div>
+</section>
+
+{% stylesheet %}
+  .dc-ct {
+    --dc-ct-cols: minmax(0, 2.4fr) repeat(3, minmax(0, 1fr));
+    --dc-ct-line: rgba(0, 0, 0, 0.09);
+    background: var(--dc-ct-bg, #fefcf0);
+    color: #1c1c1c;
+    padding-top: var(--dc-pt, 80px);
+    padding-bottom: var(--dc-pb, 80px);
+  }
+  .dc-ct .dc-ct__heading {
+    --dc-h-size: clamp(32px, 4.2vw, 56px);
+    text-align: center;
+    font-weight: 500;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+    text-wrap: balance;
+    margin: 0 0 48px;
+  }
+  .dc-ct .dc-ct__heading em { letter-spacing: normal; }
+  .dc-ct__wrap { max-width: 1300px; margin: 0 auto; }
+  .dc-ct__head,
+  .dc-ct__row {
+    display: grid;
+    grid-template-columns: var(--dc-ct-cols);
+  }
+  .dc-ct__spacer { grid-column: 1; display: block !important; }
+  .dc-ct__head > .dc-ct__col:nth-child(2) { grid-column: 2; }
+  .dc-ct__head > .dc-ct__col:nth-child(3) { grid-column: 3; }
+  .dc-ct__head > .dc-ct__col:nth-child(4) { grid-column: 4; }
+  .dc-ct__col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 14px;
+    padding: 28px 12px 16px;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.15px;
+    text-align: center;
+  }
+  .dc-ct__col--hl {
+    background: var(--dc-ct-hl, #d4f01e);
+    border-radius: 24px 24px 0 0;
+  }
+  .dc-ct__img { width: 130px; height: 110px; display: flex; align-items: center; justify-content: center; }
+  .dc-ct__img img, .dc-ct__img svg { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block; }
+  .dc-ct__table {
+    border: 1px solid var(--dc-ct-line);
+    border-radius: 22px 0 22px 22px;
+  }
+  .dc-ct__row + .dc-ct__row { border-top: 1px solid var(--dc-ct-line); }
+  .dc-ct__label {
+    padding: 22px 24px;
+    font-size: 20px;
+    line-height: 26px;
+    font-weight: 500;
+    letter-spacing: -0.3px;
+    display: flex;
+    align-items: center;
+  }
+  .dc-ct__cell { display: flex; align-items: center; justify-content: center; padding: 14px 8px; }
+  .dc-ct__cell--hl {
+    background: rgba(212, 240, 30, 0.16);
+    box-shadow: inset 1px 0 0 var(--dc-ct-hl, #d4f01e), inset -1px 0 0 var(--dc-ct-hl, #d4f01e);
+  }
+  .dc-ct__row--last .dc-ct__cell--hl {
+    border-radius: 0 0 22px 22px;
+    box-shadow: inset 1px 0 0 var(--dc-ct-hl, #d4f01e), inset -1px 0 0 var(--dc-ct-hl, #d4f01e), inset 0 -1px 0 var(--dc-ct-hl, #d4f01e);
+  }
+  .dc-ct__ok {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--dc-ct-hl, #d4f01e); color: #1c1c1c;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .dc-ct__no { color: #d9553f; display: inline-flex; }
+  .dc-ct__footnote { margin: 22px auto 0; max-width: 1000px; text-align: center; font-size: 13px; line-height: 19.5px; letter-spacing: -0.13px; color: #4a4f4b; opacity: 1; }
+  .dc-ct__cta { display: flex; justify-content: center; margin-top: 28px; }
+  .dc-ct__btn {
+    display: inline-block; padding: 12.8px 25.6px; border-radius: 999px;
+    background: var(--dc-ct-hl, #d4f01e); color: #1c1c1c;
+    font-weight: 500; font-size: 16px; line-height: 20.8px; text-decoration: none;
+  }
+  @media (max-width: 989px) {
+    .dc-ct { --dc-ct-cols: minmax(0, 1fr) repeat(3, 76px); }
+    .dc-ct__col { padding: 18px 4px 12px; font-size: 11.5px; gap: 8px; }
+    .dc-ct__col--hl { border-radius: 18px 18px 0 0; }
+    .dc-ct__img { width: 52px; height: 52px; }
+    .dc-ct__label { padding: 14px 10px; font-size: 14px; }
+    .dc-ct__ok { width: 28px; height: 28px; }
+    .dc-ct__ok svg { width: 16px; height: 16px; }
+    .dc-ct__no svg { width: 16px; height: 16px; }
+    .dc-ct__cell { padding: 10px 2px; }
+  }
+{% endstylesheet %}
+
+{% schema %}
+{
+  "name": "DOUCE compare table",
+  "tag": "div",
+  "class": "section-douce-compare-table",
+  "max_blocks": 10,
+  "settings": [
+    { "type": "text", "id": "anchor", "label": "Anchor ID", "default": "compare" },
+    { "type": "inline_richtext", "id": "heading", "label": "Heading", "info": "Wrap the accent word in em tags.", "default": "Why choose <em>DOUCE</em>" },
+    { "type": "header", "content": "Columns" },
+    { "type": "text", "id": "col_1_name", "label": "Column 1 (highlighted)", "default": "DOUCE" },
+    { "type": "image_picker", "id": "col_1_image", "label": "Column 1 image" },
+    { "type": "text", "id": "col_2_name", "label": "Column 2", "default": "Other brands" },
+    { "type": "image_picker", "id": "col_2_image", "label": "Column 2 image" },
+    { "type": "text", "id": "col_3_name", "label": "Column 3", "default": "Budget filters" },
+    { "type": "image_picker", "id": "col_3_image", "label": "Column 3 image" },
+    { "type": "header", "content": "Footer" },
+    { "type": "textarea", "id": "footnote", "label": "Footnote", "info": "State what the comparison is based on." },
+    { "type": "text", "id": "button_label", "label": "Button label" },
+    { "type": "url", "id": "button_link", "label": "Button link" },
+    { "type": "header", "content": "Style" },
+    { "type": "color", "id": "background_color", "label": "Background", "default": "#fefcf0" },
+    { "type": "color", "id": "highlight_color", "label": "Highlight color", "default": "#d4f01e" },
+    { "type": "color", "id": "text_color", "label": "Text color", "default": "#1c1c1c" },
+    { "type": "range", "id": "padding_top", "label": "Top padding", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 80 },
+    { "type": "range", "id": "padding_bottom", "label": "Bottom padding", "min": 0, "max": 200, "step": 4, "unit": "px", "default": 80 }
+  ],
+  "blocks": [
+    {
+      "type": "row",
+      "name": "Row",
+      "settings": [
+        { "type": "text", "id": "label", "label": "Feature", "default": "Feature" },
+        { "type": "select", "id": "col_1", "label": "Column 1", "options": [{ "value": "check", "label": "Check" }, { "value": "cross", "label": "Cross" }, { "value": "none", "label": "Empty" }], "default": "check" },
+        { "type": "select", "id": "col_2", "label": "Column 2", "options": [{ "value": "check", "label": "Check" }, { "value": "cross", "label": "Cross" }, { "value": "none", "label": "Empty" }], "default": "none" },
+        { "type": "select", "id": "col_3", "label": "Column 3", "options": [{ "value": "check", "label": "Check" }, { "value": "cross", "label": "Cross" }, { "value": "none", "label": "Empty" }], "default": "none" }
+      ]
+    }
+  ],
+  "presets": [{ "name": "DOUCE compare table" }]
+}
+{% endschema %}

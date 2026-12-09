@@ -37,6 +37,46 @@
         nav.appendChild(button);
       });
       viewer.appendChild(nav);
+
+      // Desktop: the photos form a swipeable strip; keep the thumbnails in sync with the scroll position.
+      const list = viewer.querySelector('.product__media-list');
+      if (list) {
+        // Clicking the peeking photo slides to it instead of opening the lightbox.
+        list.addEventListener(
+          'click',
+          (event) => {
+            if (!window.matchMedia('(min-width: 750px)').matches) return;
+            const item = event.target.closest('.product__media-item');
+            if (!item || !list.contains(item)) return;
+            if (Math.abs(item.getBoundingClientRect().left - list.getBoundingClientRect().left) < 12) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const thumb = gallery.querySelector(`.thumbnail-list__item[data-target="${item.dataset.mediaId}"] button.thumbnail`);
+            if (thumb) thumb.click();
+          },
+          true
+        );
+        let timer;
+        list.addEventListener('scroll', () => {
+          if (!window.matchMedia('(min-width: 750px)').matches) return;
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            const base = list.getBoundingClientRect().left;
+            let best = null;
+            let bestDist = Infinity;
+            list.querySelectorAll('.product__media-item').forEach((item) => {
+              const dist = Math.abs(item.getBoundingClientRect().left - base);
+              if (dist < bestDist) {
+                bestDist = dist;
+                best = item;
+              }
+            });
+            if (!best) return;
+            const thumb = gallery.querySelector(`.thumbnail-list__item[data-target="${best.dataset.mediaId}"] button.thumbnail`);
+            if (thumb && thumb.getAttribute('aria-current') !== 'true') thumb.click();
+          }, 140);
+        });
+      }
     });
   }
 
