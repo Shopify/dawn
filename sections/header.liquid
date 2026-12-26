@@ -263,17 +263,16 @@
           </localization-form>
         {% endif %}
 
-        {%- if section.settings.enable_language_selector and localization.available_languages.size > 1 -%}
-          <localization-form class="small-hide medium-hide" data-prevent-hide>
-            {%- form 'localization', id: 'HeaderLanguageForm', class: 'localization-form' -%}
-              <div>
-                <h2 class="visually-hidden" id="HeaderLanguageLabel">{{ 'localization.language_label' | t }}</h2>
-                {%- render 'language-localization', localPosition: 'HeaderLanguage' -%}
-              </div>
-            {%- endform -%}
-          </localization-form>
-        {%- endif -%}
+
       </div>
+      {%- if section.settings.enable_language_selector and localization.available_languages.size > 1 -%}
+  {%- form 'localization', id: 'NibbDesktopLanguage', class: 'nibb-language-switch nibb-language-desktop' -%}
+    <span class="visually-hidden">{{ 'localization.language_label' | t }}</span>
+    {%- for language in localization.available_languages -%}
+      <button type="submit" name="locale_code" value="{{ language.iso_code | escape }}" lang="{{ language.iso_code | escape }}" aria-label="{{ language.endonym_name | escape }}" aria-pressed="{% if language.iso_code == localization.language.iso_code %}true{% else %}false{% endif %}"{% if language.iso_code == localization.language.iso_code %} disabled{% endif %}>{{ language.iso_code | upcase | escape }}</button>
+    {%- endfor -%}
+  {%- endform -%}
+{%- endif -%}
       {% render 'header-search', input_id: 'Search-In-Modal' %}
 
       {%- if shop.customer_accounts_enabled -%}
@@ -297,6 +296,14 @@
         {% render 'nibb-bag' %}
       </a>
     </div>
+    {%- if section.settings.enable_language_selector and localization.available_languages.size > 1 -%}
+  {%- form 'localization', id: 'NibbMobileLanguage', class: 'nibb-language-switch nibb-language-mobile' -%}
+    <span class="visually-hidden">{{ 'localization.language_label' | t }}</span>
+    {%- for language in localization.available_languages -%}
+      <button type="submit" name="locale_code" value="{{ language.iso_code | escape }}" lang="{{ language.iso_code | escape }}" aria-label="{{ language.endonym_name | escape }}" aria-pressed="{% if language.iso_code == localization.language.iso_code %}true{% else %}false{% endif %}"{% if language.iso_code == localization.language.iso_code %} disabled{% endif %}>{{ language.iso_code | upcase | escape }}</button>
+    {%- endfor -%}
+  {%- endform -%}
+{%- endif -%}
   </header>
 </{{ header_tag }}>
 
@@ -478,6 +485,19 @@
     }
   </script>
 {%- endif -%}
+
+{% style %}
+  .header .nibb-language-switch { display: inline-flex; align-items: center; gap: 2px; padding: 3px; margin: 0; border: 1px solid #dce5ed; border-radius: 999px; background: #f2f6fa; flex-shrink: 0; }
+  .header .nibb-language-switch button { font: inherit; font-size: 12px; font-weight: 700; line-height: 1; min-height: 32px; min-width: 34px; padding: 6px; border: 0; border-radius: 999px; color: #34445a; background: transparent; cursor: pointer; }
+  .header .nibb-language-switch button[aria-pressed="true"] { color: #fff; background: #243b55; opacity: 1; cursor: default; }
+  .header .nibb-language-switch button:focus-visible { outline: 2px solid #243b55; outline-offset: 2px; }
+  .header .nibb-language-mobile { display: none; }
+  @media screen and (max-width: 989px) {
+    .header .nibb-language-desktop { display: none; }
+    .header .nibb-language-mobile { display: inline-flex; grid-column: 1 / -1; grid-row: 2; justify-self: end; margin: 2px 0 4px; }
+    .header .nibb-language-mobile button { min-height: 40px; min-width: 44px; }
+  }
+{% endstyle %}
 
 {% schema %}
 {
