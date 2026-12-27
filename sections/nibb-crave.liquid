@@ -1,0 +1,65 @@
+<script src="{{ 'nibb-discover.js' | asset_url }}" defer></script>
+<nibb-discover class="nibb-wrap nb-space" data-again="{% if request.locale.iso_code == 'hu' %}Másikat kérek{% else %}Pick again{% endif %}">
+  <h2 class="nibb-display">{% if request.locale.iso_code == 'hu' %}Mire vágysz?{% else %}What are you craving?{% endif %}</h2>
+  <div class="nb-choices" hidden>
+    {% for block in section.blocks %}
+      {% if block.settings.items != blank %}
+        <button type="button" data-flavour="{{ block.id }}" aria-pressed="false" {{ block.shopify_attributes }}>{% if request.locale.iso_code == 'hu' %}{{ block.settings.hu | default: block.settings.label | escape }}{% else %}{{ block.settings.label | escape }}{% endif %}</button>
+      {% endif %}
+    {% endfor %}
+    <button type="button" data-random aria-pressed="false">
+      <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3-1 4-2.5M14 8c1-1.5 2-2 4-2h3m-3-3 3 3-3 3"/></svg>
+      <span>{% if request.locale.iso_code == 'hu' %}Lepj meg!{% else %}Surprise me{% endif %}</span>
+    </button>
+  </div>
+  <div aria-live="polite" aria-atomic="true">
+    {% assign initial = true %}
+    {% for block in section.blocks %}
+      {% if block.settings.items == blank %}{% continue %}{% endif %}
+      <div class="nb-grid" data-panel="{{ block.id }}"{% unless initial %} hidden{% endunless %}>
+        {% assign initial = false %}
+        {% for item in block.settings.items %}
+          {% assign uid = section.id | append: block.id | append: item.id %}
+          <div data-item="{{ item.id }}"{% if item.available %} data-ready{% endif %}>
+            {% render 'nibb-card', item: item, form_id: uid %}
+          </div>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+</nibb-discover>
+{% schema %}
+{
+  "name": "Nibb · Cravings",
+  "max_blocks": 7,
+  "blocks": [
+    {
+      "type": "choice",
+      "name": "Selection",
+      "settings": [
+        {
+          "type": "text",
+          "id": "label",
+          "label": "English"
+        },
+        {
+          "type": "text",
+          "id": "hu",
+          "label": "Hungarian"
+        },
+        {
+          "type": "product_list",
+          "id": "items",
+          "label": "Products",
+          "limit": 4
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Nibb · Cravings"
+    }
+  ]
+}
+{% endschema %}

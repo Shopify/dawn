@@ -1,0 +1,65 @@
+<section class="nibb-wrap nb-pairs nb-space" aria-labelledby="pairs-{{ section.id }}">
+  <h2 class="nibb-display" id="pairs-{{ section.id }}">{% if request.locale.iso_code == 'hu' %}Nibb kedvenc párosai{% else %}Nibb’s snack duos{% endif %}</h2>
+  <div class="nb-duos">
+    {% for block in section.blocks %}
+      {% if block.settings.items.count != 2 %}{% continue %}{% endif %}
+      <form method="post" action="{{ routes.cart_add_url }}" {{ block.shopify_attributes }}>
+        <h3>{% if request.locale.iso_code == 'hu' %}{{ block.settings.hu | default: block.settings.label | escape }}{% else %}{{ block.settings.label | escape }}{% endif %}</h3>
+        {% assign ready = true %}
+        {% assign total = 0 %}
+        {% for item in block.settings.items %}
+          {% assign variant = item.selected_or_first_available_variant %}
+          {% unless item.available and item.has_only_default_variant and item.requires_selling_plan == false and variant.quantity_rule.min == 1 and variant.quantity_rule.increment == 1 %}
+            {% assign ready = false %}
+          {% endunless %}
+          {% assign total = total | plus: variant.price %}
+          <a href="{{ item.url }}">
+            {% if item.featured_image %}{{ item.featured_image | image_url: width: 180 | image_tag: loading: 'lazy', alt: '' }}{% endif %}
+            {{ item.title | escape }}
+          </a>
+          <input type="hidden" name="items[{{ forloop.index0 }}][id]" value="{{ variant.id }}">
+          <input type="hidden" name="items[{{ forloop.index0 }}][quantity]" value="1">
+        {% endfor %}
+        <input type="hidden" name="return_to" value="{{ routes.cart_url }}">
+        <button class="nibb-button" type="submit"{% unless ready %} disabled{% endunless %}>
+          {% if ready %}{% if request.locale.iso_code == 'hu' %}Mindkettőt kérem{% else %}Add both{% endif %} · {{ total | money_with_currency }}{% else %}{% if request.locale.iso_code == 'hu' %}Nem elérhető{% else %}Unavailable{% endif %}{% endif %}
+        </button>
+      </form>
+    {% endfor %}
+  </div>
+</section>
+{% schema %}
+{
+  "name": "Nibb · Snack duos",
+  "max_blocks": 3,
+  "blocks": [
+    {
+      "type": "choice",
+      "name": "Selection",
+      "settings": [
+        {
+          "type": "text",
+          "id": "label",
+          "label": "English"
+        },
+        {
+          "type": "text",
+          "id": "hu",
+          "label": "Hungarian"
+        },
+        {
+          "type": "product_list",
+          "id": "items",
+          "label": "Products",
+          "limit": 2
+        }
+      ]
+    }
+  ],
+  "presets": [
+    {
+      "name": "Nibb · Snack duos"
+    }
+  ]
+}
+{% endschema %}
