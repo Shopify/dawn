@@ -1,0 +1,98 @@
+{%- doc -%}
+  Loads the optional custom heading and body fonts and overrides the matching font CSS variables.
+  Supports font files (WOFF2, WOFF, TTF, OTF) and font stylesheets, such as Google Fonts.
+  Outputs nothing unless a custom font is enabled and has a URL, so the font picker stays the default and the fallback.
+
+  Render after the style tag that defines the font picker variables, so that these overrides win.
+
+  @example
+  {% render 'custom-fonts' %}
+{%- enddoc -%}
+
+{%- liquid
+  assign heading_url = ''
+  assign body_url = ''
+  assign heading_is_file = false
+  assign body_is_file = false
+
+  # Appending an empty string converts the URL to a string, so that contains also works in the theme editor preview
+  if settings.custom_heading_font_enabled and settings.custom_heading_font_url != blank
+    assign heading_url = settings.custom_heading_font_url | append: ''
+  endif
+  if settings.custom_body_font_enabled and settings.custom_body_font_url != blank
+    assign body_url = settings.custom_body_font_url | append: ''
+  endif
+
+  if heading_url contains '.woff' or heading_url contains '.ttf' or heading_url contains '.otf'
+    assign heading_is_file = true
+  endif
+  if body_url contains '.woff' or body_url contains '.ttf' or body_url contains '.otf'
+    assign body_is_file = true
+  endif
+
+  assign heading_family = settings.custom_heading_font_family | default: 'Custom Heading' | remove: '"' | remove: '<'
+  assign body_family = settings.custom_body_font_family | default: 'Custom Body' | remove: '"' | remove: '<'
+-%}
+
+{%- if heading_url != blank or body_url != blank -%}
+  {%- if heading_url contains '//fonts.googleapis.com/' or body_url contains '//fonts.googleapis.com/' -%}
+    {% comment %}theme-check-disable RemoteAsset{% endcomment %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    {% comment %}theme-check-enable RemoteAsset{% endcomment %}
+  {%- endif -%}
+
+  {% comment %}theme-check-disable AssetPreload{% endcomment %}
+  {%- if heading_is_file -%}
+    <link rel="preload" as="font" href="{{ heading_url | escape }}" crossorigin>
+  {%- elsif heading_url != blank -%}
+    <link rel="stylesheet" href="{{ heading_url | escape }}">
+  {%- endif -%}
+  {%- if body_url != heading_url -%}
+    {%- if body_is_file -%}
+      <link rel="preload" as="font" href="{{ body_url | escape }}" crossorigin>
+    {%- elsif body_url != blank -%}
+      <link rel="stylesheet" href="{{ body_url | escape }}">
+    {%- endif -%}
+  {%- endif -%}
+  {% comment %}theme-check-enable AssetPreload{% endcomment %}
+
+  {% style %}
+    {%- if heading_url != blank -%}
+      {%- if heading_is_file -%}
+        @font-face {
+          font-family: "{{ heading_family }}";
+          src: url("{{ heading_url | replace: '"', '%22' | replace: '<', '%3C' }}");
+          font-style: {{ settings.custom_heading_font_style }};
+          font-weight: {{ settings.custom_heading_font_weight }};
+          font-display: swap;
+        }
+      {%- endif %}
+
+      :root {
+        --font-heading-family: "{{ heading_family }}", {{ settings.type_header_font.fallback_families }};
+        --font-heading-style: {{ settings.custom_heading_font_style }};
+        --font-heading-weight: {{ settings.custom_heading_font_weight }};
+      }
+    {%- endif -%}
+
+    {%- if body_url != blank -%}
+      {%- if body_is_file %}
+        @font-face {
+          font-family: "{{ body_family }}";
+          src: url("{{ body_url | replace: '"', '%22' | replace: '<', '%3C' }}");
+          font-style: {{ settings.custom_body_font_style }};
+          font-weight: {{ settings.custom_body_font_weight }};
+          font-display: swap;
+        }
+      {%- endif %}
+
+      :root {
+        --font-body-family: "{{ body_family }}", {{ settings.type_body_font.fallback_families }};
+        --font-body-style: {{ settings.custom_body_font_style }};
+        --font-body-weight: {{ settings.custom_body_font_weight }};
+        --font-body-weight-bold: {{ settings.custom_body_font_weight | plus: 300 | at_most: 1000 }};
+      }
+    {%- endif -%}
+  {% endstyle %}
+{%- endif -%}
